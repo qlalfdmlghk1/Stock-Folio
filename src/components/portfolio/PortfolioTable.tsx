@@ -1,4 +1,6 @@
 import { memo, useMemo } from 'react';
+import { AppButton, AppCard, AppCardHeader, AppStatCard, AppTable } from '@choi/ds';
+import type { TableColumn } from '@choi/ds';
 import type { PortfolioStock, Market } from '@/types/stock';
 import { formatCurrency } from '@/utils/formatter';
 import {
@@ -9,6 +11,15 @@ import {
   calcPortfolioReturnRate,
 } from '@/utils/calculator';
 import ProfitBadge from './ProfitBadge';
+
+/** 테이블 한 행 — 보유 종목 + 현재가 기준 계산값 */
+interface PortfolioRow {
+  id: string;
+  stock: PortfolioStock;
+  currentPrice: number;
+  profitLoss: number;
+  returnRate: number;
+}
 
 interface PortfolioTableProps {
   stocks: PortfolioStock[];
@@ -53,152 +64,124 @@ const PortfolioTable = memo(function PortfolioTable({
   }, [stocks, priceMap]);
 
   // [성능] useMemo — 개별 행의 수익률/손익 계산을 가격 변경 시에만 수행
-  const rowData = useMemo(() => {
+  const rowData = useMemo<PortfolioRow[]>(() => {
     return stocks.map((stock) => {
       const currentPrice = priceMap[stock.symbol] ?? stock.avgPrice;
       const profitLoss = calcProfitLoss(currentPrice, stock.avgPrice, stock.quantity);
       const returnRate = calcReturnRate(currentPrice, stock.avgPrice);
-      return { stock, currentPrice, profitLoss, returnRate, isProfit: profitLoss >= 0 };
+      return { id: stock.id, stock, currentPrice, profitLoss, returnRate };
     });
   }, [stocks, priceMap]);
 
+  const columns = useMemo<TableColumn<PortfolioRow>[]>(
+    () => [
+      {
+        key: 'symbol',
+        header: '종목',
+        render: ({ stock }) => (
+          <div className="py-2">
+            <div className="font-semibold">{stock.symbol}</div>
+            <div className="cds-text-caption text-ink-muted">{stock.name}</div>
+          </div>
+        ),
+      },
+      {
+        key: 'currentPrice',
+        header: '현재가',
+        align: 'right',
+        numeric: true,
+        render: ({ currentPrice }) => formatCurrency(currentPrice, market),
+      },
+      {
+        key: 'avgPrice',
+        header: '매입가',
+        align: 'right',
+        numeric: true,
+        render: ({ stock }) => (
+          <span className="text-ink-muted">{formatCurrency(stock.avgPrice, market)}</span>
+        ),
+      },
+      {
+        key: 'quantity',
+        header: '수량',
+        align: 'right',
+        numeric: true,
+        render: ({ stock }) => `${stock.quantity.toLocaleString()}주`,
+      },
+      {
+        key: 'profitLoss',
+        header: '평가손익',
+        align: 'right',
+        numeric: true,
+        render: ({ profitLoss }) => (
+          <span className={`font-semibold ${getProfitColor(profitLoss)}`}>
+            {formatCurrency(profitLoss, market)}
+          </span>
+        ),
+      },
+      {
+        key: 'returnRate',
+        header: '수익률',
+        align: 'right',
+        numeric: true,
+        render: ({ returnRate }) => <ProfitBadge value={returnRate} />,
+      },
+      {
+        key: 'actions',
+        header: '관리',
+        align: 'center',
+        render: ({ stock }) => (
+          <div className="flex justify-center gap-1">
+            <AppButton size="sm" variant="ghost" aria-label={`${stock.name} 수정`} onClick={() => onEdit(stock)}>
+              수정
+            </AppButton>
+            <AppButton size="sm" variant="ghost" aria-label={`${stock.name} 삭제`} onClick={() => onDelete(stock.id)}>
+              삭제
+            </AppButton>
+          </div>
+        ),
+      },
+    ],
+    [market, onEdit, onDelete],
+  );
+
   if (stocks.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900 p-12 text-center">
-        <p className="text-gray-500">등록된 종목이 없습니다.</p>
-        <p className="mt-1 text-sm text-gray-600">
-          위의 &quot;종목 등록&quot; 버튼을 눌러 종목을 추가하세요.
-        </p>
-      </div>
+      <AppCard padding="lg">
+        <AppCardHeader
+          title="아직 등록한 종목이 없어요"
+          description="종목을 등록하면 수익률과 비중을 볼 수 있어요."
+        />
+      </AppCard>
     );
   }
 
   return (
     <div className="space-y-4">
       {/* 요약 카드 */}
-      <div className="grid grid-cols-3 gap-3">
-        <SummaryCard
-          label="총 매입금액"
-          value={formatCurrency(summary.totalCost, market)}
-        />
-        <SummaryCard
-          label="총 평가금액"
-          value={formatCurrency(summary.totalMarketValue, market)}
-        />
-        <SummaryCard
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <AppStatCard label="총 매입금액" value={formatCurrency(summary.totalCost, market)} />
+        <AppStatCard label="총 평가금액" value={formatCurrency(summary.totalMarketValue, market)} />
+        <AppStatCard
           label="총 평가손익"
-          value={formatCurrency(summary.totalProfitLoss, market)}
-          badge={<ProfitBadge value={summary.totalReturnRate} />}
-          valueColor={summary.totalProfitLoss >= 0 ? 'text-red-400' : 'text-blue-400'}
+          value={
+            <span className={getProfitColor(summary.totalProfitLoss)}>
+              {formatCurrency(summary.totalProfitLoss, market)}
+            </span>
+          }
+          caption={<ProfitBadge value={summary.totalReturnRate} />}
         />
       </div>
 
-      {/* 종목 리스트 */}
-      <div className="overflow-x-auto rounded-xl border border-gray-800">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-800 bg-gray-900 text-left text-gray-400">
-              <th className="px-4 py-3 font-medium">종목</th>
-              <th className="px-4 py-3 text-right font-medium">현재가</th>
-              <th className="px-4 py-3 text-right font-medium">매입가</th>
-              <th className="px-4 py-3 text-right font-medium">수량</th>
-              <th className="px-4 py-3 text-right font-medium">평가손익</th>
-              <th className="px-4 py-3 text-right font-medium">수익률</th>
-              <th className="px-4 py-3 text-center font-medium">관리</th>
-            </tr>
-          </thead>
-          <tbody>
-            {/* [성능] useMemo로 미리 계산된 행 데이터 사용 — 가격 변경 시에만 재계산 */}
-            {rowData.map(({ stock, currentPrice, profitLoss, returnRate, isProfit }) => {
-
-              return (
-                <tr
-                  key={stock.id}
-                  className="border-b border-gray-800/50 transition hover:bg-gray-800/30"
-                >
-                  {/* 종목 정보 */}
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{stock.symbol}</div>
-                    <div className="text-xs text-gray-500">{stock.name}</div>
-                  </td>
-
-                  {/* 현재가 */}
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {formatCurrency(currentPrice, market)}
-                  </td>
-
-                  {/* 매입가 */}
-                  <td className="px-4 py-3 text-right tabular-nums text-gray-400">
-                    {formatCurrency(stock.avgPrice, market)}
-                  </td>
-
-                  {/* 수량 */}
-                  <td className="px-4 py-3 text-right tabular-nums">
-                    {stock.quantity.toLocaleString()}주
-                  </td>
-
-                  {/* 평가손익 */}
-                  <td
-                    className={`px-4 py-3 text-right tabular-nums font-medium ${
-                      isProfit ? 'text-red-400' : 'text-blue-400'
-                    }`}
-                  >
-                    {formatCurrency(profitLoss, market)}
-                  </td>
-
-                  {/* 수익률 */}
-                  <td className="px-4 py-3 text-right">
-                    <ProfitBadge value={returnRate} />
-                  </td>
-
-                  {/* 관리 버튼 */}
-                  <td className="px-4 py-3 text-center">
-                    <div className="flex justify-center gap-2">
-                      <button
-                        onClick={() => onEdit(stock)}
-                        className="rounded px-2 py-1 text-xs text-gray-400 transition hover:bg-gray-700 hover:text-gray-200"
-                      >
-                        수정
-                      </button>
-                      <button
-                        onClick={() => onDelete(stock.id)}
-                        className="rounded px-2 py-1 text-xs text-gray-400 transition hover:bg-red-900/50 hover:text-red-400"
-                      >
-                        삭제
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      {/* 종목 리스트 — [성능] useMemo로 미리 계산된 행 데이터 사용 */}
+      <AppTable columns={columns} rows={rowData} caption="보유 종목" />
     </div>
   );
 });
 
-/** 요약 카드 내부 컴포넌트 */
-function SummaryCard({
-  label,
-  value,
-  badge,
-  valueColor,
-}: {
-  label: string;
-  value: string;
-  badge?: React.ReactNode;
-  valueColor?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900 px-4 py-3">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className={`mt-1 text-lg font-semibold tabular-nums ${valueColor ?? ''}`}>
-        {value}
-      </p>
-      {badge && <div className="mt-1">{badge}</div>}
-    </div>
-  );
+/** 손익 부호에 따른 글자색 — 수익 빨강, 손실 파랑 */
+function getProfitColor(profitLoss: number): string {
+  return profitLoss >= 0 ? 'text-up' : 'text-down';
 }
 
 export default PortfolioTable;

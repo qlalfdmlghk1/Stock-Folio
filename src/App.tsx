@@ -1,18 +1,24 @@
 import { useState, useCallback } from 'react';
+import { AppButton, AppConfirmModal, AppTabs } from '@choi/ds';
 import type { PortfolioStock, StockFormData, Market } from '@/types/stock';
 import { usePortfolio } from '@/hooks/usePortfolio';
 import StockForm from '@/components/portfolio/StockForm';
 import USPortfolioSection from '@/components/portfolio/USPortfolioSection';
 import KRPortfolioSection from '@/components/portfolio/KRPortfolioSection';
-import TabButton from '@/components/ui/TabButton';
 import MarketStatusIndicator from '@/components/ui/MarketStatusIndicator';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import OfflineBanner from '@/components/ui/OfflineBanner';
+
+const MARKET_TABS = [
+  { value: 'US', label: '미국 주식' },
+  { value: 'KR', label: '한국 주식' },
+];
 
 function App() {
   const [activeMarket, setActiveMarket] = useState<Market>('US');
   const [showForm, setShowForm] = useState(false);
   const [editingStock, setEditingStock] = useState<PortfolioStock | undefined>();
+  const [deletingStock, setDeletingStock] = useState<PortfolioStock | undefined>();
 
   const { stocks, add, update, remove } = usePortfolio(activeMarket);
 
@@ -43,15 +49,19 @@ function App() {
     [editingStock, update],
   );
 
-  /** 종목 삭제 */
+  /** 종목 삭제 요청 — 확인 모달을 연다 */
   const handleDelete = useCallback(
-    (id: string) => {
-      if (window.confirm('이 종목을 삭제하시겠습니까?')) {
-        remove(id);
-      }
-    },
-    [remove],
+    (id: string) => setDeletingStock(stocks.find((stock) => stock.id === id)),
+    [stocks],
   );
+
+  /** 종목 삭제 확정 */
+  const handleDeleteConfirm = useCallback(() => {
+    if (deletingStock) {
+      remove(deletingStock.id);
+      setDeletingStock(undefined);
+    }
+  }, [deletingStock, remove]);
 
   /** 폼 닫기 */
   const handleCancel = useCallback(() => {
@@ -67,48 +77,37 @@ function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100">
+    <div className="min-h-screen">
       {/* 네트워크 오프라인 배너 */}
       <OfflineBanner />
 
       {/* 헤더 */}
-      <header className="border-b border-gray-800 px-6 py-4">
+      <header className="border-b border-line px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
-          <h1 className="text-xl font-bold tracking-tight">
-            Stock<span className="text-blue-400">Folio</span>
+          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            StockFolio
           </h1>
           <MarketStatusIndicator market={activeMarket} />
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-8">
+      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
         {/* 미국/한국 탭 */}
-        <div className="mb-6 flex gap-1 rounded-lg bg-gray-900 p-1">
-          <TabButton
-            active={activeMarket === 'US'}
-            onClick={() => handleTabChange('US')}
-          >
-            미국 주식
-          </TabButton>
-          <TabButton
-            active={activeMarket === 'KR'}
-            onClick={() => handleTabChange('KR')}
-          >
-            한국 주식
-          </TabButton>
-        </div>
-
-        {/* 종목 등록 버튼 */}
-        {!showForm && (
-          <div className="mb-6">
-            <button
-              onClick={() => setShowForm(true)}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500"
-            >
-              + 종목 등록
-            </button>
-          </div>
-        )}
+        <AppTabs
+          className="mb-6"
+          label="시장 선택"
+          items={MARKET_TABS}
+          value={activeMarket}
+          onChange={(value) => handleTabChange(value as Market)}
+          actions={
+            !showForm && (
+              <AppButton size="sm" onClick={() => setShowForm(true)}>
+                종목 등록
+              </AppButton>
+            )
+          }
+        />
 
         {/* 등록/수정 폼 */}
         {showForm && (
@@ -139,6 +138,16 @@ function App() {
           )}
         </ErrorBoundary>
       </main>
+
+      <AppConfirmModal
+        open={!!deletingStock}
+        onClose={() => setDeletingStock(undefined)}
+        onConfirm={handleDeleteConfirm}
+        title={`${deletingStock?.name ?? ''} 종목을 삭제할까요?`}
+        description="등록한 수량과 매입가도 함께 지워져요."
+        confirmLabel="삭제하기"
+        tone="danger"
+      />
     </div>
   );
 }

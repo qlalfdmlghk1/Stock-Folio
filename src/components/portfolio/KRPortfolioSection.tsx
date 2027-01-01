@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { AppAlert, AppCard, AppCardHeader, AppSelect } from '@choi/ds';
 import type { PortfolioStock, PieChartItem, LineChartPoint, CandlestickData } from '@/types/stock';
 import { isKrxMarketOpen } from '@/services/mockKrx';
 import { useKrxStockPrice } from '@/hooks/useKrxStockPrice';
@@ -10,7 +11,7 @@ import PortfolioTable from '@/components/portfolio/PortfolioTable';
 import PieChart from '@/components/charts/PieChart';
 import LineChart from '@/components/charts/LineChart';
 import CandlestickChart from '@/components/charts/CandlestickChart';
-import AppSelect from '@/components/ui/AppSelect/AppSelect';
+import EmptyState from '@/components/ui/EmptyState';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 
 /**
@@ -93,16 +94,12 @@ export default function KRPortfolioSection({
   const selectedStock = stocks.find((s) => s.symbol === selectedSymbol);
 
   return (
-    <>
+    <div className="space-y-6">
       {!isKrxMarketOpen() && stocks.length > 0 && (
-        <div className="mb-4 rounded-lg border border-yellow-800/50 bg-yellow-950/30 px-4 py-2.5 text-sm text-yellow-400">
-          한국 장 마감 상태입니다. 기준가가 표시됩니다.
-        </div>
+        <AppAlert tone="neutral">한국 장이 마감됐어요. 기준가를 보여드려요.</AppAlert>
       )}
       {isMockData && stocks.length > 0 && (
-        <div className="mb-4 rounded-lg border border-orange-800/50 bg-orange-950/30 px-4 py-2.5 text-sm text-orange-400">
-          현재 Mock 데이터입니다. 실제 값과 다를 수 있습니다.
-        </div>
+        <AppAlert tone="neutral">모의 데이터예요. 실제 값과 다를 수 있어요.</AppAlert>
       )}
       <PortfolioTable
         stocks={stocks}
@@ -114,7 +111,7 @@ export default function KRPortfolioSection({
 
       {/* 차트 섹션 */}
       {stocks.length > 0 && (
-        <div className="mt-6 space-y-6">
+        <div className="space-y-6">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <ErrorBoundary>
               <PieChart data={pieData} market="KR" />
@@ -124,19 +121,19 @@ export default function KRPortfolioSection({
             </ErrorBoundary>
           </div>
 
-          <div className="rounded-xl border border-gray-800 bg-gray-900 p-4">
-            <div className="mb-3 flex items-center gap-3">
-              <h3 className="text-sm font-medium text-gray-400">종목 일봉 차트</h3>
+          <AppCard as="section">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <AppCardHeader title="종목 일봉 차트" />
               <AppSelect
+                aria-label="일봉 차트 종목"
                 options={stocks.map((s) => ({
                   value: s.symbol,
                   label: `${s.name} (${s.symbol})`,
                 }))}
                 value={selectedSymbol || undefined}
-                onChange={(val) => setSelectedSymbol(val as string)}
+                onChange={setSelectedSymbol}
                 placeholder="종목 선택"
                 size="sm"
-                width="50%"
               />
             </div>
             <ErrorBoundary>
@@ -147,14 +144,12 @@ export default function KRPortfolioSection({
                   market="KR"
                 />
               ) : (
-                <div className="flex h-64 items-center justify-center">
-                  <p className="text-sm text-gray-500">종목을 선택하면 일봉 차트가 표시됩니다.</p>
-                </div>
+                <EmptyState>종목을 선택하면 일봉 차트를 볼 수 있어요.</EmptyState>
               )}
             </ErrorBoundary>
-          </div>
+          </AppCard>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppAlert } from '@choi/ds';
 import type { Market } from '@/types/stock';
 import type { MarketStatus } from '@/hooks/useMarketStatus';
 import type { WsConnectionStatus } from '@/hooks/useWebSocket';
@@ -10,6 +11,12 @@ interface MarketStatusBannerProps {
   wsStatus?: WsConnectionStatus;
 }
 
+const WS_STATUS_TEXT: Record<Exclude<WsConnectionStatus, 'connected'>, string> = {
+  connecting: '실시간 시세에 연결하고 있어요.',
+  reconnecting: '실시간 연결을 다시 시도하고 있어요. 그동안 5초마다 시세를 갱신해요.',
+  disconnected: '실시간 연결이 끊겼어요. 5초마다 시세를 갱신해요.',
+};
+
 /**
  * 장 마감 / WebSocket 상태 배너
  * [의사결정] 장외 시간에는 "장 마감" 배너 표시 — 사용자에게 표시 가격이 실시간이 아님을 명확히 전달
@@ -19,36 +26,18 @@ function MarketStatusBanner({ market, marketStatus, wsStatus }: MarketStatusBann
   // 장 마감 배너
   if (!marketStatus.isOpen) {
     return (
-      <div className="mb-4 flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800/50 px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-gray-500" />
-        <div className="flex-1">
-          <p className="text-sm font-medium text-gray-300">
-            {market === 'US' ? 'NYSE/NASDAQ' : 'KRX'} {marketStatus.label}
-          </p>
-          <p className="text-xs text-gray-500">
-            표시된 가격은 마지막 거래 종가입니다.
-          </p>
-        </div>
-      </div>
+      <AppAlert
+        tone="neutral"
+        title={`${market === 'US' ? 'NYSE/NASDAQ' : 'KRX'} ${marketStatus.label}`}
+      >
+        표시된 가격은 마지막 거래 종가예요.
+      </AppAlert>
     );
   }
 
   // 장중인데 WebSocket 단절 → 폴링 전환 안내 (US 탭만)
   if (market === 'US' && wsStatus && wsStatus !== 'connected') {
-    const statusConfig: Record<Exclude<WsConnectionStatus, 'connected'>, { color: string; text: string }> = {
-      connecting: { color: 'border-yellow-800/50 bg-yellow-900/20', text: 'WebSocket 연결 중...' },
-      reconnecting: { color: 'border-yellow-800/50 bg-yellow-900/20', text: 'WebSocket 재연결 중 — REST 폴링으로 시세 갱신 중' },
-      disconnected: { color: 'border-red-800/50 bg-red-900/20', text: 'WebSocket 연결 해제 — REST 폴링으로 시세 갱신 중' },
-    };
-
-    const config = statusConfig[wsStatus];
-
-    return (
-      <div className={`mb-4 flex items-center gap-3 rounded-lg border px-4 py-2.5 ${config.color}`}>
-        <span className="h-2 w-2 animate-pulse rounded-full bg-yellow-500" />
-        <p className="text-xs text-yellow-400">{config.text}</p>
-      </div>
-    );
+    return <AppAlert tone="info">{WS_STATUS_TEXT[wsStatus]}</AppAlert>;
   }
 
   // 장중 + WebSocket 정상 → 배너 없음

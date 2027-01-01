@@ -1,4 +1,5 @@
 import React from 'react';
+import { AppBadge } from '@choi/ds';
 import type { Market } from '@/types/stock';
 import { useMarketStatus } from '@/hooks/useMarketStatus';
 
@@ -8,17 +9,12 @@ import { useMarketStatus } from '@/hooks/useMarketStatus';
  */
 function MarketStatusIndicator({ market }: { market: Market }) {
   const { isOpen, label } = useMarketStatus(market);
-
-  const dotColor = isOpen ? 'bg-green-400' : 'bg-gray-500';
   const marketLabel = market === 'US' ? 'NYSE' : 'KRX';
 
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-      <span className="text-gray-400">
-        {marketLabel} {label}
-      </span>
-    </div>
+    <AppBadge tone={isOpen ? 'success' : 'neutral'} dot>
+      {marketLabel} {label}
+    </AppBadge>
   );
 }
 

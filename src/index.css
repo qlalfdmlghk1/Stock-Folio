@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+/*
+ * CHOI Design System 토큰을 Tailwind 유틸리티로 연결
+ * [의사결정] 색을 직접 쓰지 않고 토큰만 참조 — DS 값이 바뀌면 화면 전체가 함께 바뀜
+ */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--down);
+  --color-down-soft: var(--down-soft);
+}
+
+/*
+ * 주가 등락 전용 색 (한국식: 상승 빨강, 하락 파랑)
+ * [의사결정] DS의 danger는 오류·삭제 전용이라 재사용하지 않고 도메인 토큰으로 분리
+ */
+:root,
+[data-theme='light'] {
+  --up: #cf2a2a;
+  --up-soft: #fdeeee;
+  --down: #1a56c4;
+  --down-soft: #eaf1fe;
+}
+
+[data-theme='dark'] {
+  --up: #f87171;
+  --up-soft: #3a1518;
+  --down: #7aa7fb;
+  --down-soft: #14233f;
+}
+
+html:root {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--surface);
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}

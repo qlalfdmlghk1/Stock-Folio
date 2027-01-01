@@ -65,11 +65,10 @@
    │ /api/finnhub       │
    │ /api/alpha-vantage │
    │ /api/krx           │
-   │ /api/gemini        │
    └─────────┬──────────┘
              │ API 키 주입 (process.env)
              ▼
-   External APIs (Finnhub / Alpha Vantage / 공공데이터포털 / Gemini)
+   External APIs (Finnhub / Alpha Vantage / 공공데이터포털)
 ```
 
 ---
@@ -150,7 +149,6 @@ VITE_FINNHUB_API_KEY=your_finnhub_key
 FINNHUB_API_KEY=your_finnhub_key
 ALPHA_VANTAGE_API_KEY=your_alpha_vantage_key
 KRX_API_KEY=your_krx_public_data_key
-GEMINI_API_KEY=your_gemini_key
 ```
 
 > 키 분리 전략의 근거: [vite-api-key-browser-exposure.md](./docs/trouble-shooting/vite-api-key-browser-exposure.md)
@@ -176,8 +174,7 @@ npm run lint      # ESLint
 ├── api/                      # Vercel Serverless Functions (API 키 프록시)
 │   ├── finnhub.ts
 │   ├── alpha-vantage.ts
-│   ├── krx.ts
-│   └── gemini.ts
+│   └── krx.ts
 ├── src/
 │   ├── components/
 │   │   ├── charts/           # ECharts 컴포넌트 (Candlestick/Pie/Line)

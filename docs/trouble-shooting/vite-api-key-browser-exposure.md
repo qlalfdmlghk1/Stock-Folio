@@ -1,5 +1,7 @@
 # VITE_ 접두사 API 키 브라우저 노출 — Vercel Serverless Proxy 도입
 
+> **2027-01 변경**: Gemini AI 종목 요약 기능은 제거했습니다. 아래 Gemini 관련 내용은 당시 기록입니다.
+
 > 프론트엔드 전용 구조에서 VITE_ 접두사 환경변수가 프로덕션 번들에 포함되어 API 키가 브라우저 개발자 도구에서 그대로 노출되는 문제 → Vercel Serverless Function 프록시로 키를 서버 측으로 이동하여 해결
 
 ## 증상

@@ -15,7 +15,6 @@ import PieChart from "@/components/charts/PieChart";
 import AppSelect from "@/components/ui/AppSelect/AppSelect";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import MarketStatusBanner from "@/components/ui/MarketStatusBanner";
-import StockSummary from "@/components/ui/StockSummary";
 import PortfolioTable from "./PortfolioTable";
 
 /**
@@ -138,10 +137,6 @@ export default function USPortfolioSection({
                     symbol={selectedStock?.name ? `${selectedStock.name} (${selectedSymbol})` : selectedSymbol}
                     market="US"
                   />
-                  {/* [의사결정] AI 종목 요약 — 캔들스틱 차트 아래에 Gemini 기반 동향 요약 표시 */}
-                  {selectedStock && (
-                    <StockSummary symbol={selectedSymbol} name={selectedStock.name} market="US" />
-                  )}
                 </>
               ) : (
                 <div className="flex h-64 items-center justify-center">

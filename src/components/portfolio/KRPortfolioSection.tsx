@@ -12,7 +12,6 @@ import LineChart from '@/components/charts/LineChart';
 import CandlestickChart from '@/components/charts/CandlestickChart';
 import AppSelect from '@/components/ui/AppSelect/AppSelect';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
-import StockSummary from '@/components/ui/StockSummary';
 
 /**
  * 한국 주식 포트폴리오 섹션
@@ -142,17 +141,11 @@ export default function KRPortfolioSection({
             </div>
             <ErrorBoundary>
               {selectedSymbol && candleData.length > 0 ? (
-                <>
-                  <CandlestickChart
-                    data={candleData}
-                    symbol={selectedStock?.name ? `${selectedStock.name} (${selectedSymbol})` : selectedSymbol}
-                    market="KR"
-                  />
-                  {/* [의사결정] AI 종목 요약 — 캔들스틱 차트 아래에 Gemini 기반 동향 요약 표시 */}
-                  {selectedStock && (
-                    <StockSummary symbol={selectedSymbol} name={selectedStock.name} market="KR" />
-                  )}
-                </>
+                <CandlestickChart
+                  data={candleData}
+                  symbol={selectedStock?.name ? `${selectedStock.name} (${selectedSymbol})` : selectedSymbol}
+                  market="KR"
+                />
               ) : (
                 <div className="flex h-64 items-center justify-center">
                   <p className="text-sm text-gray-500">종목을 선택하면 일봉 차트가 표시됩니다.</p>

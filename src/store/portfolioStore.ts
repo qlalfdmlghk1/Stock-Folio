@@ -56,8 +56,3 @@ export function removeStock(id: string): boolean {
   savePortfolio(filtered);
   return true;
 }
-
-/** 시장별 종목 필터 */
-export function getStocksByMarket(market: Market): PortfolioStock[] {
-  return loadPortfolio().filter((s) => s.market === market);
-}

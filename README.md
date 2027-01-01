@@ -34,6 +34,7 @@
 | 시세 데이터 | **Finnhub** | Alpha Vantage | 일 25회 vs 분당 60회 — 폴링 운영 가능 여부 차이 |
 | 한국 시세 | 공공데이터포털 KRX | KIS Open API | KIS는 개인 계좌 + 인증 필요 → 공개 데모 불가 |
 | 스타일링 | Tailwind CSS v4 | SCSS modules | 유틸리티 클래스 + 빠른 프로토타이핑 |
+| 디자인 시스템 | [CHOI Design System](https://github.com/qlalfdmlghk1/cws-ds) (`@choi/ds`) | 프로젝트별 자체 컴포넌트 | 직접 만든 공통 컴포넌트·토큰 재사용 |
 | 빌드 | Vite | Webpack/CRA | HMR 속도 + ESM 네이티브 |
 | 배포 | Vercel | Netlify | Serverless Function 통합으로 API 키 프록시 구현 |
 

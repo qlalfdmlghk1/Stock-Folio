@@ -1,7 +1,9 @@
 import { memo, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import type { CandlestickData, Market } from '@/types/stock';
+import EmptyState from '@/components/ui/EmptyState';
 import { formatCurrency } from '@/utils/formatter';
+import { getChartTheme, getTooltipStyle, withAlpha } from '@/utils/chartTheme';
 
 interface CandlestickChartProps {
   /** OHLCV 데이터 배열 (날짜순 정렬) */
@@ -33,7 +35,7 @@ interface CandlestickChartProps {
  * 개별 종목 OHLCV 캔들스틱 차트
  *
  * [의사결정] ECharts 캔들스틱 기본 지원 활용 — Recharts는 캔들스틱 미지원으로 제외
- * [의사결정] 한국식 색상: 상승 빨강(#ef4444), 하락 파랑(#3b82f6) — 미국식과 반대
+ * [의사결정] 한국식 색상: 상승 빨강(up), 하락 파랑(down) — 미국식과 반대
  * [의사결정] 거래량 바차트를 하단에 배치 — 가격과 거래량을 동시에 분석 가능 (금융 실무 표준)
  * [의사결정] dataZoom(inside) 적용 — 마우스 스크롤로 구간 확대/축소, 드래그로 이동
  * [성능] React.memo 적용 — data/symbol/market 변경 시에만 리렌더링
@@ -45,6 +47,7 @@ const CandlestickChart = memo(function CandlestickChart({
 }: CandlestickChartProps) {
   // [성능] useMemo — data/symbol/market 변경 시에만 OHLCV 매핑 + ECharts option 재생성
   const option = useMemo(() => {
+    const theme = getChartTheme();
     const dates = data.map((d) => d.date);
     // [의사결정] ECharts candlestick data 형식: [open, close, low, high]
     const ohlcData = data.map((d) => [d.open, d.close, d.low, d.high]);
@@ -54,19 +57,18 @@ const CandlestickChart = memo(function CandlestickChart({
       value: d.volume,
       itemStyle: {
         color: d.close >= d.open
-          ? 'rgba(239, 68, 68, 0.5)'   // 상승 — 빨강 반투명
-          : 'rgba(59, 130, 246, 0.5)',  // 하락 — 파랑 반투명
+          ? withAlpha(theme.up, 0.45)   // 상승 — 빨강 반투명
+          : withAlpha(theme.down, 0.45),  // 하락 — 파랑 반투명
       },
     }));
 
     return {
       backgroundColor: 'transparent',
+      textStyle: { fontFamily: theme.fontFamily },
       tooltip: {
         trigger: 'axis' as const,
         axisPointer: { type: 'cross' as const },
-        backgroundColor: '#1f2937',
-        borderColor: '#374151',
-        textStyle: { color: '#f3f4f6', fontSize: 12 },
+        ...getTooltipStyle(theme),
         formatter: (params: Array<{ seriesType: string; data: number[]; axisValue: string; value: number }>) => {
           const candleParam = params.find((p) => p.seriesType === 'candlestick');
           const volumeParam = params.find((p) => p.seriesType === 'bar');
@@ -98,7 +100,7 @@ const CandlestickChart = memo(function CandlestickChart({
           type: 'category' as const,
           data: dates,
           gridIndex: 0,
-          axisLine: { lineStyle: { color: '#374151' } },
+          axisLine: { lineStyle: { color: theme.line } },
           axisLabel: { show: false },
           axisTick: { show: false },
         },
@@ -106,8 +108,8 @@ const CandlestickChart = memo(function CandlestickChart({
           type: 'category' as const,
           data: dates,
           gridIndex: 1,
-          axisLine: { lineStyle: { color: '#374151' } },
-          axisLabel: { color: '#6b7280', fontSize: 10 },
+          axisLine: { lineStyle: { color: theme.line } },
+          axisLabel: { color: theme.inkMuted, fontSize: 10 },
           axisTick: { show: false },
         },
       ],
@@ -117,11 +119,11 @@ const CandlestickChart = memo(function CandlestickChart({
           gridIndex: 0,
           axisLine: { show: false },
           axisLabel: {
-            color: '#6b7280',
+            color: theme.inkMuted,
             fontSize: 11,
             formatter: (value: number) => formatCurrency(value, market),
           },
-          splitLine: { lineStyle: { color: '#1f2937' } },
+          splitLine: { lineStyle: { color: theme.line } },
           // [의사결정] scale: true — 데이터 범위에 맞게 Y축 자동 스케일 (0부터 시작하지 않음)
           scale: true,
         },
@@ -151,10 +153,10 @@ const CandlestickChart = memo(function CandlestickChart({
           yAxisIndex: 0,
           // [의사결정] 한국식 색상 — 상승 빨강, 하락 파랑 (미국식과 반대)
           itemStyle: {
-            color: '#ef4444',        // 상승 몸통 — 빨강
-            color0: '#3b82f6',       // 하락 몸통 — 파랑
-            borderColor: '#ef4444',  // 상승 테두리
-            borderColor0: '#3b82f6', // 하락 테두리
+            color: theme.up,        // 상승 몸통 — 빨강
+            color0: theme.down,       // 하락 몸통 — 파랑
+            borderColor: theme.up,  // 상승 테두리
+            borderColor0: theme.down, // 하락 테두리
           },
         },
         {
@@ -169,25 +171,16 @@ const CandlestickChart = memo(function CandlestickChart({
   }, [data, symbol, market]);
 
   if (data.length === 0) {
-    return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-gray-800 bg-gray-900">
-        <p className="text-sm text-gray-500">캔들스틱 데이터가 없습니다.</p>
-      </div>
-    );
+    return <EmptyState>일봉 데이터가 없어요.</EmptyState>;
   }
 
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-4">
-      <h3 className="mb-2 text-sm font-medium text-gray-400">
-        {symbol} 일봉 차트
-      </h3>
-      <ReactECharts
-        option={option}
-        style={{ height: 450 }}
-        opts={{ renderer: 'canvas' }}
-        notMerge={true}
-      />
-    </div>
+    <ReactECharts
+      option={option}
+      style={{ height: 450 }}
+      opts={{ renderer: 'canvas' }}
+      notMerge={true}
+    />
   );
 });
 

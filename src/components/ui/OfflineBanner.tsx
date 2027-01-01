@@ -10,8 +10,8 @@ export default function OfflineBanner() {
   if (isOnline) return null;
 
   return (
-    <div className="bg-red-600 px-4 py-2 text-center text-sm font-medium text-white">
-      네트워크 연결이 끊겼습니다. 인터넷 연결을 확인해주세요.
+    <div role="alert" className="cds-text-label bg-danger px-4 py-2 text-center text-on-danger">
+      네트워크 연결이 끊겼어요. 인터넷 연결을 확인해 주세요.
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { memo, useMemo } from 'react';
+import { AppCard, AppCardHeader } from '@choi/ds';
 import ReactECharts from 'echarts-for-react';
 import type { LineChartPoint, Market } from '@/types/stock';
+import EmptyState from '@/components/ui/EmptyState';
 import { formatCurrency } from '@/utils/formatter';
+import { getChartTheme, getTooltipStyle, withAlpha } from '@/utils/chartTheme';
 
 interface LineChartProps {
   /** 기간별 손익 데이터 포인트 배열 */
@@ -38,17 +41,17 @@ interface LineChartProps {
 const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
   // [성능] useMemo — data/market 변경 시에만 데이터 매핑 + ECharts option 재생성
   const option = useMemo(() => {
+    const theme = getChartTheme();
     const dates = data.map((d) => d.date);
     const profitLossValues = data.map((d) => d.profitLoss);
     const returnRateValues = data.map((d) => d.returnRate);
 
     return {
       backgroundColor: 'transparent',
+      textStyle: { fontFamily: theme.fontFamily },
       tooltip: {
         trigger: 'axis' as const,
-        backgroundColor: '#1f2937',
-        borderColor: '#374151',
-        textStyle: { color: '#f3f4f6', fontSize: 12 },
+        ...getTooltipStyle(theme),
         formatter: (params: Array<{ axisValue: string; value: number; seriesName: string; marker: string }>) => {
           const date = params[0].axisValue;
           let html = `<strong>${date}</strong>`;
@@ -65,7 +68,7 @@ const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
       },
       legend: {
         data: ['평가손익', '수익률'],
-        textStyle: { color: '#9ca3af', fontSize: 12 },
+        textStyle: { color: theme.inkMuted, fontSize: 12 },
         top: 0,
       },
       grid: {
@@ -77,30 +80,30 @@ const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
       xAxis: {
         type: 'category' as const,
         data: dates,
-        axisLine: { lineStyle: { color: '#374151' } },
-        axisLabel: { color: '#6b7280', fontSize: 11 },
+        axisLine: { lineStyle: { color: theme.line } },
+        axisLabel: { color: theme.inkMuted, fontSize: 11 },
         axisTick: { show: false },
       },
       yAxis: [
         {
           type: 'value' as const,
           name: '손익',
-          nameTextStyle: { color: '#6b7280', fontSize: 11 },
+          nameTextStyle: { color: theme.inkMuted, fontSize: 11 },
           axisLine: { show: false },
           axisLabel: {
-            color: '#6b7280',
+            color: theme.inkMuted,
             fontSize: 11,
             formatter: (value: number) => formatCurrency(value, market),
           },
-          splitLine: { lineStyle: { color: '#1f2937' } },
+          splitLine: { lineStyle: { color: theme.line } },
         },
         {
           type: 'value' as const,
           name: '수익률',
-          nameTextStyle: { color: '#6b7280', fontSize: 11 },
+          nameTextStyle: { color: theme.inkMuted, fontSize: 11 },
           axisLine: { show: false },
           axisLabel: {
-            color: '#6b7280',
+            color: theme.inkMuted,
             fontSize: 11,
             formatter: (value: number) => `${value.toFixed(1)}%`,
           },
@@ -114,18 +117,19 @@ const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
           yAxisIndex: 0,
           data: profitLossValues,
           smooth: true,
+          showSymbol: false,
           symbol: 'circle',
           symbolSize: 6,
-          lineStyle: { width: 2, color: '#3b82f6' },
-          itemStyle: { color: '#3b82f6' },
+          lineStyle: { width: 2, color: theme.brand },
+          itemStyle: { color: theme.brand },
           // [의사결정] 영역 채우기 — 그래디언트로 손익 크기를 직관적으로 표현
           areaStyle: {
             color: {
               type: 'linear' as const,
               x: 0, y: 0, x2: 0, y2: 1,
               colorStops: [
-                { offset: 0, color: 'rgba(59, 130, 246, 0.3)' },
-                { offset: 1, color: 'rgba(59, 130, 246, 0.02)' },
+                { offset: 0, color: withAlpha(theme.brand, 0.2) },
+                { offset: 1, color: withAlpha(theme.brand, 0.02) },
               ],
             },
           },
@@ -133,7 +137,7 @@ const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
           markLine: {
             silent: true,
             data: [{ yAxis: 0 }],
-            lineStyle: { color: '#4b5563', type: 'dashed' as const },
+            lineStyle: { color: theme.inkMuted, type: 'dashed' as const },
             label: { show: false },
           },
         },
@@ -143,33 +147,30 @@ const LineChart = memo(function LineChart({ data, market }: LineChartProps) {
           yAxisIndex: 1,
           data: returnRateValues,
           smooth: true,
+          showSymbol: false,
           symbol: 'circle',
           symbolSize: 4,
-          lineStyle: { width: 1.5, color: '#8b5cf6', type: 'dashed' as const },
-          itemStyle: { color: '#8b5cf6' },
+          lineStyle: { width: 1.5, color: theme.inkMuted, type: 'dashed' as const },
+          itemStyle: { color: theme.inkMuted },
         },
       ],
     };
   }, [data, market]);
 
-  if (data.length === 0) {
-    return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-gray-800 bg-gray-900">
-        <p className="text-sm text-gray-500">손익 추이 데이터가 없습니다.</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-4">
-      <h3 className="mb-2 text-sm font-medium text-gray-400">기간별 손익 추이</h3>
-      <ReactECharts
-        option={option}
-        style={{ height: 350 }}
-        opts={{ renderer: 'canvas' }}
-        notMerge={true}
-      />
-    </div>
+    <AppCard as="section" className="h-full">
+      <AppCardHeader title="기간별 손익 추이" />
+      {data.length === 0 ? (
+        <EmptyState>손익 추이 데이터가 없어요.</EmptyState>
+      ) : (
+        <ReactECharts
+          option={option}
+          style={{ height: 350 }}
+          opts={{ renderer: 'canvas' }}
+          notMerge={true}
+        />
+      )}
+    </AppCard>
   );
 });
 

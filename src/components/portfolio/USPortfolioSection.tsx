@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { AppAlert, AppButton, AppCard, AppCardHeader, AppSelect } from "@choi/ds";
+
 import type { LineChartPoint, PieChartItem, PortfolioStock } from "@/types/stock";
 
 import { useMarketStatus } from "@/hooks/useMarketStatus";
@@ -12,7 +14,7 @@ import { buildPortfolioHistoryFromMap } from "@/utils/portfolioHistory";
 import CandlestickChart from "@/components/charts/CandlestickChart";
 import LineChart from "@/components/charts/LineChart";
 import PieChart from "@/components/charts/PieChart";
-import AppSelect from "@/components/ui/AppSelect/AppSelect";
+import EmptyState from "@/components/ui/EmptyState";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import MarketStatusBanner from "@/components/ui/MarketStatusBanner";
 import PortfolioTable from "./PortfolioTable";
@@ -74,30 +76,31 @@ export default function USPortfolioSection({
   const selectedStock = stocks.find((s) => s.symbol === selectedSymbol);
 
   return (
-    <>
-      {/* 장 마감 배너 — 장외 시간에만 표시 */}
-      <MarketStatusBanner market="US" marketStatus={marketStatus} wsStatus={wsStatus} />
+    <div className="space-y-6">
+      {/* 장 마감 배너 — 장외 시간 또는 WebSocket 단절 시 표시 */}
+      {stocks.length > 0 && (
+        <MarketStatusBanner market="US" marketStatus={marketStatus} wsStatus={wsStatus} />
+      )}
 
       {/* [예외처리] API 실패 시 에러 메시지 + 재시도 버튼 — 금융 서비스 수준 안정성 */}
       {hasPriceError && (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-red-800/50 bg-red-950/20 px-4 py-3">
-          <p className="text-sm text-red-400">
-            일부 종목의 시세를 불러오지 못했습니다.
-          </p>
-          <button
-            onClick={refetchAll}
-            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-500"
-          >
-            재시도
-          </button>
-        </div>
+        <AppAlert
+          tone="danger"
+          action={
+            <AppButton size="sm" variant="secondary" onClick={refetchAll}>
+              다시 시도
+            </AppButton>
+          }
+        >
+          일부 종목의 시세를 불러오지 못했어요.
+        </AppAlert>
       )}
 
       <PortfolioTable stocks={stocks} market="US" priceMap={priceMap} onEdit={onEdit} onDelete={onDelete} />
 
       {/* 차트 섹션 */}
       {stocks.length > 0 && (
-        <div className="mt-6 space-y-6">
+        <div className="space-y-6">
           {/* [의사결정] 차트별 ErrorBoundary 격리 — 한 차트 에러가 다른 차트에 영향 안 미치도록 */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <ErrorBoundary>
@@ -109,28 +112,28 @@ export default function USPortfolioSection({
           </div>
 
           {/* 캔들스틱 차트 — 종목 선택 UI */}
-          <div className="rounded-xl border border-gray-800 bg-gray-900 p-4">
-            <div className="mb-3 flex items-center gap-4">
-              <h3 className="text-sm font-medium text-gray-400">종목 일봉 차트</h3>
+          <AppCard as="section">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <AppCardHeader title="종목 일봉 차트" />
               <AppSelect
+                aria-label="일봉 차트 종목"
                 options={stocks.map((s) => ({
                   value: s.symbol,
                   label: `${s.name} (${s.symbol})`,
                 }))}
                 value={selectedSymbol || undefined}
-                onChange={(val) => setSelectedSymbol(val as string)}
+                onChange={setSelectedSymbol}
                 placeholder="종목 선택"
                 size="sm"
-                width="50%"
               />
             </div>
             <ErrorBoundary>
               {selectedSymbol && candleResult ? (
                 <>
                   {!candleResult.isRealData && (
-                    <div className="mb-2 rounded-md border border-yellow-800/50 bg-yellow-900/20 px-3 py-1.5 text-xs text-yellow-500">
-                      현재 표시되는 데이터는 시뮬레이션입니다 (API 한도 초과 시 자동 전환)
-                    </div>
+                    <AppAlert tone="neutral">
+                      시뮬레이션 데이터예요. API 한도를 넘으면 자동으로 바뀌어요.
+                    </AppAlert>
                   )}
                   <CandlestickChart
                     data={candleResult.candles}
@@ -139,16 +142,14 @@ export default function USPortfolioSection({
                   />
                 </>
               ) : (
-                <div className="flex h-64 items-center justify-center">
-                  <p className="text-sm text-gray-500">
-                    {selectedSymbol ? "일봉 데이터를 불러오는 중..." : "종목을 선택하면 일봉 차트가 표시됩니다."}
-                  </p>
-                </div>
+                <EmptyState>
+                  {selectedSymbol ? "일봉 데이터를 불러오고 있어요." : "종목을 선택하면 일봉 차트를 볼 수 있어요."}
+                </EmptyState>
               )}
             </ErrorBoundary>
-          </div>
+          </AppCard>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode, ErrorInfo } from 'react';
+import { AppAlert, AppButton } from '@choi/ds';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -44,20 +45,17 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       }
 
       return (
-        <div className="rounded-xl border border-red-800/50 bg-red-950/20 p-6 text-center">
-          <p className="text-sm font-medium text-red-400">
-            이 영역에서 오류가 발생했습니다.
-          </p>
-          <p className="mt-1 text-xs text-red-500/70">
-            {this.state.error?.message ?? '알 수 없는 오류'}
-          </p>
-          <button
-            onClick={this.handleReset}
-            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500"
-          >
-            다시 시도
-          </button>
-        </div>
+        <AppAlert
+          tone="danger"
+          title="이 영역을 불러오지 못했어요"
+          action={
+            <AppButton size="sm" variant="secondary" onClick={this.handleReset}>
+              다시 시도
+            </AppButton>
+          }
+        >
+          {this.state.error?.message ?? '알 수 없는 오류예요.'}
+        </AppAlert>
       );
     }
 

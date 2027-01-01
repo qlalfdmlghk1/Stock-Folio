@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { AppButton, AppCard, AppCardHeader, AppTextInput } from '@choi/ds';
 import type { PortfolioStock, StockFormData, Market } from '@/types/stock';
 import { searchKrxStocks } from '@/services/krxApi';
 import type { KrxSearchResult } from '@/services/krxApi';
@@ -35,7 +36,6 @@ export default function StockForm({
   const [name, setName] = useState(editingStock?.name ?? '');
   const [quantity, setQuantity] = useState(editingStock?.quantity.toString() ?? '');
   const [avgPrice, setAvgPrice] = useState(editingStock?.avgPrice.toString() ?? '');
-  const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   // 한국 주식 종목명 검색 자동완성
@@ -92,12 +92,12 @@ export default function StockForm({
 
   /** [예외처리] 종목 코드 유효성 — 시장별 형식 검증 */
   const validateSymbol = useCallback((value: string): string | undefined => {
-    if (!value.trim()) return '종목 코드를 입력하세요.';
+    if (!value.trim()) return '종목 코드를 입력해 주세요.';
     if (market === 'US' && !/^[A-Za-z]{1,5}$/.test(value.trim())) {
-      return '미국 주식 심볼은 영문 1~5자리입니다. (예: AAPL, MSFT)';
+      return '미국 주식 코드는 영문 1~5자리예요. (예: AAPL, MSFT)';
     }
     if (market === 'KR' && !/^\d{6}$/.test(value.trim())) {
-      return '한국 주식 종목코드는 숫자 6자리입니다. (예: 005930, 000660)';
+      return '한국 주식 코드는 숫자 6자리예요. (예: 005930, 000660)';
     }
     return undefined;
   }, [market]);
@@ -111,20 +111,19 @@ export default function StockForm({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
     const errors: FieldErrors = {};
 
     const symbolErr = validateSymbol(symbol);
     if (symbolErr) errors.symbol = symbolErr;
-    if (!name.trim()) errors.name = '종목명을 입력하세요.';
+    if (!name.trim()) errors.name = '종목명을 입력해 주세요.';
 
     const qty = Number(quantity);
     if (!quantity || qty <= 0 || !Number.isInteger(qty)) {
-      errors.quantity = '수량은 1 이상의 정수를 입력하세요.';
+      errors.quantity = '1 이상의 정수를 입력해 주세요.';
     }
     const price = Number(avgPrice);
     if (!avgPrice || price <= 0) {
-      errors.avgPrice = '매입가는 0보다 큰 값을 입력하세요.';
+      errors.avgPrice = '0보다 큰 값을 입력해 주세요.';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -143,18 +142,14 @@ export default function StockForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-xl border border-gray-800 bg-gray-900 p-6">
-      <h3 className="mb-4 text-lg font-semibold">
-        {isEdit ? '종목 수정' : '종목 등록'}
-      </h3>
-
-      <div className="space-y-4">
+    <AppCard as="section">
+      <AppCardHeader title={isEdit ? '종목 수정' : '종목 등록'} />
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* 한국 주식: 종목명 검색 자동완성 */}
         {market === 'KR' && !isEdit && (
           <div ref={dropdownRef} className="relative">
-            <label className="mb-1 block text-sm text-gray-400">종목명 검색</label>
-            <input
-              type="text"
+            <AppTextInput
+              label="종목 검색"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -167,25 +162,24 @@ export default function StockForm({
               onFocus={() => {
                 if (searchResults.length > 0) setShowDropdown(true);
               }}
-              placeholder="종목명을 입력하세요 (예: 삼성)"
-              className="w-full rounded-lg border border-gray-700 bg-gray-800 px-4 py-2.5 text-gray-100 placeholder:text-gray-600 outline-none focus:border-blue-500"
+              placeholder="예: 삼성"
+              helperText={isSearching ? '검색하고 있어요.' : undefined}
+              autoComplete="off"
+              fullWidth
             />
-            {isSearching && (
-              <p className="mt-1 text-xs text-gray-500">검색 중...</p>
-            )}
 
             {/* 자동완성 드롭다운 */}
             {showDropdown && searchResults.length > 0 && (
-              <ul className="absolute z-10 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-700 bg-gray-800 shadow-lg">
+              <ul className="absolute z-(--z-popover) mt-1 max-h-48 w-full overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-md">
                 {searchResults.map((result) => (
                   <li key={result.symbol}>
                     <button
                       type="button"
                       onClick={() => handleSelectStock(result)}
-                      className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-gray-200 transition hover:bg-gray-700"
+                      className="cds-text-label flex w-full cursor-pointer items-center justify-between rounded-sm px-3 py-2 text-left hover:bg-surface-hover focus-visible:bg-surface-hover"
                     >
-                      <span className="font-medium">{result.name}</span>
-                      <span className="text-xs text-gray-500">{result.symbol} · {result.market}</span>
+                      <span>{result.name}</span>
+                      <span className="cds-text-caption text-ink-muted">{result.symbol} · {result.market}</span>
                     </button>
                   </li>
                 ))}
@@ -194,53 +188,36 @@ export default function StockForm({
           </div>
         )}
 
-        {/* 종목 코드 */}
-        <div>
-          <label className="mb-1 block text-sm text-gray-400">
-            {market === 'KR' ? '종목 코드' : '종목 코드 (Symbol)'}
-          </label>
-          <input
-            type="text"
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <AppTextInput
+            label="종목 코드"
             value={symbol}
             onChange={(e) => handleSymbolChange(e.target.value)}
-            placeholder={market === 'KR' ? '예: 005930, 000660' : '예: AAPL, MSFT, GOOGL'}
+            placeholder={market === 'KR' ? '예: 005930' : '예: AAPL'}
             disabled={isEdit}
             readOnly={market === 'KR' && !isEdit && !!symbol}
-            className={`w-full rounded-lg border bg-gray-800 px-4 py-2.5 text-gray-100 ${market === 'US' ? 'uppercase' : ''} placeholder:text-gray-600 outline-none focus:border-blue-500 disabled:opacity-50 ${
-              market === 'KR' && symbol ? 'text-blue-400' : ''
-            } ${fieldErrors.symbol ? 'border-red-500' : 'border-gray-700'}`}
+            autoCapitalize={market === 'US' ? 'characters' : undefined}
+            error={fieldErrors.symbol}
+            fullWidth
           />
-          {fieldErrors.symbol && (
-            <p className="mt-1 text-xs text-red-400">{fieldErrors.symbol}</p>
-          )}
-        </div>
 
-        {/* 종목명 */}
-        <div>
-          <label className="mb-1 block text-sm text-gray-400">종목명</label>
-          <input
-            type="text"
+          <AppTextInput
+            label="종목명"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
               setFieldErrors((prev) => ({ ...prev, name: undefined }));
             }}
-            placeholder={market === 'KR' ? '예: 삼성전자' : '예: Apple Inc.'}
+            placeholder={market === 'KR' ? '예: 삼성전자' : '예: Apple'}
             readOnly={market === 'KR' && !isEdit && !!name}
-            className={`w-full rounded-lg border bg-gray-800 px-4 py-2.5 text-gray-100 placeholder:text-gray-600 outline-none focus:border-blue-500 ${
-              market === 'KR' && name ? 'text-blue-400' : ''
-            } ${fieldErrors.name ? 'border-red-500' : 'border-gray-700'}`}
+            error={fieldErrors.name}
+            fullWidth
           />
-          {fieldErrors.name && (
-            <p className="mt-1 text-xs text-red-400">{fieldErrors.name}</p>
-          )}
-        </div>
 
-        {/* 수량 */}
-        <div>
-          <label className="mb-1 block text-sm text-gray-400">수량 (주)</label>
-          <input
+          <AppTextInput
+            label="수량"
             type="number"
+            inputMode="numeric"
             value={quantity}
             onChange={(e) => {
               setQuantity(e.target.value);
@@ -249,22 +226,15 @@ export default function StockForm({
             placeholder="0"
             min="1"
             step="1"
-            className={`w-full rounded-lg border bg-gray-800 px-4 py-2.5 text-gray-100 placeholder:text-gray-600 outline-none focus:border-blue-500 ${
-              fieldErrors.quantity ? 'border-red-500' : 'border-gray-700'
-            }`}
+            suffix="주"
+            error={fieldErrors.quantity}
+            fullWidth
           />
-          {fieldErrors.quantity && (
-            <p className="mt-1 text-xs text-red-400">{fieldErrors.quantity}</p>
-          )}
-        </div>
 
-        {/* 매입가 */}
-        <div>
-          <label className="mb-1 block text-sm text-gray-400">
-            매입가 ({market === 'US' ? 'USD' : 'KRW'})
-          </label>
-          <input
+          <AppTextInput
+            label="매입가"
             type="number"
+            inputMode="decimal"
             value={avgPrice}
             onChange={(e) => {
               setAvgPrice(e.target.value);
@@ -273,37 +243,19 @@ export default function StockForm({
             placeholder="0"
             min="0"
             step={market === 'US' ? '0.01' : '1'}
-            className={`w-full rounded-lg border bg-gray-800 px-4 py-2.5 text-gray-100 placeholder:text-gray-600 outline-none focus:border-blue-500 ${
-              fieldErrors.avgPrice ? 'border-red-500' : 'border-gray-700'
-            }`}
+            suffix={market === 'US' ? '달러' : '원'}
+            error={fieldErrors.avgPrice}
+            fullWidth
           />
-          {fieldErrors.avgPrice && (
-            <p className="mt-1 text-xs text-red-400">{fieldErrors.avgPrice}</p>
-          )}
         </div>
 
-        {/* 에러 메시지 */}
-        {error && (
-          <p className="text-sm text-red-400">{error}</p>
-        )}
-
-        {/* 버튼 */}
-        <div className="flex gap-3 pt-2">
-          <button
-            type="submit"
-            className="flex-1 rounded-lg bg-blue-600 py-2.5 font-medium text-white transition hover:bg-blue-500"
-          >
-            {isEdit ? '수정' : '등록'}
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="flex-1 rounded-lg border border-gray-700 py-2.5 font-medium text-gray-300 transition hover:bg-gray-800"
-          >
+        <div className="flex justify-end gap-2 pt-2">
+          <AppButton variant="secondary" type="button" onClick={onCancel}>
             취소
-          </button>
+          </AppButton>
+          <AppButton type="submit">{isEdit ? '저장' : '등록'}</AppButton>
         </div>
-      </div>
-    </form>
+      </form>
+    </AppCard>
   );
 }

@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@choi/ds/styles.css';
+// [의사결정] 브랜드 색은 네이비 — 금융 서비스의 신뢰감을 주고, 손실 표시용 파랑과 명도로 구분됨
+// 생성: npx choi-ds-brand "#1e3a6e" > src/brand.css
+import './brand.css';
 import './index.css';
 import App from './App';
 
